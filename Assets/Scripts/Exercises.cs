@@ -1,4 +1,5 @@
 ﻿using System;
+using System.Collections.Generic;
 
 namespace CSharpExercises
 {
@@ -81,39 +82,31 @@ namespace CSharpExercises
         
         public Character(string name, int coordX, int coordY, int maxHealth = 100, CharacterEffects immunities = CharacterEffects.None) : this(name, new Position(coordX, coordY), maxHealth, immunities) { }
         
-        
-        // The exercises start here
-        // Implement the following functions to match the description in their respective comments
-        
-        
         // Update the X coordinate of the position to move 'amount' units
         // Negative values are allowed
         public void MoveHorizontal(int amount)
         {
-            // TODO
-            throw new NotImplementedException();
+            Position.X += amount;
         }
 
         // Update the Y coordinate of the position to move 'amount' units
         // Negative values are allowed
         public void MoveVertical(int amount)
         {
-            // TODO
-            throw new NotImplementedException();
+            Position.Y += amount;
         }
         
         // Set the position to the specified coordinates
         public void Teleport(int x, int y)
         {
-            // TODO
-            throw new NotImplementedException();
+            Position.X = x;
+            Position.Y = y;
         }
 
         // Return true if the character health is more than zero
         public bool IsAlive()
         {
-            // TODO
-            throw new NotImplementedException();
+            return Health > 0;
         }
 
         // Return a value between 0 and 1 indicating the relative health of the character. For example:
@@ -122,8 +115,7 @@ namespace CSharpExercises
         // - 1.0 means the character is at full health
         public double GetRelativeHealth()
         {
-            // TODO
-            throw new NotImplementedException();
+            return (double)Health / MaxHealth;
         }
 
         // Reduce the health by 'amount'
@@ -131,8 +123,19 @@ namespace CSharpExercises
         // Negative damage is not allowed
         public bool Damage(int amount)
         {
-            // TODO
-            throw new NotImplementedException();
+            if (amount < 0)
+            {
+                return false;
+            }
+
+            int oldHealth = Health;
+            Health -= amount;
+            if (Health < 0)
+            {
+                Health = 0;
+            }
+
+            return Health != oldHealth;
         }
 
         // Increase the health by 'amount'
@@ -141,39 +144,70 @@ namespace CSharpExercises
         // It is not possible to heal a dead character
         public bool Heal(int amount)
         {
-            // TODO
-            throw new NotImplementedException();
+            if (amount < 0)
+            {
+                return false;
+            }
+
+            if (!IsAlive())
+            {
+                return false;
+            }
+
+            int oldHealth = Health;
+            Health += amount;
+            if (Health > MaxHealth)
+            {
+                Health = MaxHealth;
+            }
+
+            return Health != oldHealth;
         }
 
         // Return true if the character is currently affected by any of these 'effects'
         public bool HasAnyEffects(CharacterEffects effects)
         {
-            // TODO
-            throw new NotImplementedException();
+            return (ActiveEffects & effects) > 0;
         }
 
         // Return true if the character is currently affected by all the 'effects'
+        // If 'effects' is CharacterEffects.None, returns true
         public bool HasAllEffects(CharacterEffects effects)
         {
-            // TODO
-            throw new NotImplementedException();
+            return (ActiveEffects & effects) == effects;
         }
 
-        // Add 'effects' to _activeEffects using bitwise operators (| & ^)
+        // Add 'effects' to ActiveEffects using bitwise operators (| & ^ ~)
         // Return true only if at least one of the effects were not active before, and was added by this function 
         // Remember to apply immunities!
         public bool AddEffects(CharacterEffects effects)
         {
-            // TODO
-            throw new NotImplementedException();
+            if (HasAllEffects(effects))
+            {
+                return false;
+            }
+
+            effects &= ~Immunities;
+            if (effects == CharacterEffects.None)
+            {
+                return false;
+            }
+
+            ActiveEffects |= effects;
+            return true;
         }
 
-        // Remove 'effects' from _activeEffects using bitwise operators (| & ^)
+        // Remove 'effects' from ActiveEffects using bitwise operators (| & ^ ~)
         // Return true only if at least one of the effects was active before, and it was removed by this function
         public bool RemoveEffects(CharacterEffects effects)
         {
-            // TODO
-            throw new NotImplementedException();
+            if (!HasAnyEffects(effects))
+            {
+                return false;
+            }
+            
+            ActiveEffects &= ~effects;
+            return true;
         }
     }
 
@@ -183,16 +217,58 @@ namespace CSharpExercises
         // If two characters are tied to the highest health, return the character that appears first in the array
         public static Character GetCharacterWithTheMostHealth(Character[] characters)
         {
-            // TODO
-            throw new NotImplementedException();
+            if (characters.Length == 0)
+            {
+                return null;
+            }
+            
+            int maxHealth = -1;
+            int index = -1;
+            for(int i = 0; i < characters.Length; i++)
+            {
+                Character current = characters[i];
+                if (current.Health > maxHealth)
+                {
+                    maxHealth = current.Health;
+                    index = i;
+                }
+            }
+
+            return characters[index];
         }
 
         // Returns an array with all the character in the 'players' array with all the 'effects' active.
         // The characters are in the same order as they would be in the original array
         public static Character[] GetCharactersWithEffect(Character[] characters, CharacterEffects effects)
         {
-            // TODO
-            throw new NotImplementedException();
+            // Option A: the cleanest and coolest one using FindAll and a predicate 
+            return Array.FindAll(characters, c => c.HasAllEffects(effects));
+            
+            // Option B using a List<Character> and .ToArray()
+            // List<Character> result = new List<Character>();
+            // foreach (Character c in characters)
+            // {
+            //     if (c.HasAllEffects(effects))
+            //     {
+            //         result.Add(c);
+            //     }
+            // }
+            // return result.ToArray();
+                
+            // Option C: use an array of the same size as the original, then resizing it
+            // Character[] result = new Character[characters.Length];
+            // int nextAvailableIndex = 0;
+            // foreach (Character c in characters)
+            // {
+            //     if (c.HasAllEffects(effects))
+            //     {
+            //         result[nextAvailableIndex] = c;
+            //         nextAvailableIndex++;
+            //     }
+            // }
+            //
+            // Array.Resize(ref result, nextAvailableIndex);
+            // return result;
         }
 
         // Returns an array with the names of all the character in the 'players' array with at least one of the immunities
@@ -200,16 +276,46 @@ namespace CSharpExercises
         // The names are in the same order as they would be in the original array
         public static string[] GetNamesOfCharactersWithImmunity(Character[] characters, CharacterEffects immunities)
         {
-            // TODO
-            throw new NotImplementedException();
+            List<string> result = new List<string>();
+            foreach (Character c in characters)
+            {
+                if ((c.Immunities == immunities) || (c.Immunities & immunities) > 0)
+                {
+                    result.Add(c.Name);
+                }
+            }
+            return result.ToArray();
         }
 
         // Returns the character in 'allCharacters' that is closest to 'character' using the specified 'strategy'
         // If two characters are tied to the closest distance, return the character that appears last in the array 
+        // The reference character cannot be its own closest character
         public static Character FindCharacterClosestTo(Character character, Character[] allCharacters, DistanceStrategy strategy)
         {
-            // TODO
-            throw new NotImplementedException();
+            if (character == null)
+            {
+                return null;
+            }
+            
+            Character result = null;
+            double minDistance = double.MaxValue;
+            
+            foreach(Character c in allCharacters)
+            {
+                if (c == character)
+                {
+                    continue;
+                }
+
+                double distance = Position.Distance(character.Position, c.Position, strategy);
+                if (distance <= minDistance)
+                {
+                    minDistance = distance;
+                    result = c;
+                }
+            }
+
+            return result;
         }
     }
 }
